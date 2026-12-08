@@ -29,8 +29,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CANONICAL = (
-    "https://raw.githubusercontent.com/mazinmarji/"
-    "agenticnetworks-governance/main/nornyx.workspace.yaml"
+    # agenticnetworks-governance; the numeric ID survives an owner transfer.
+    "https://api.github.com/repositories/1283289310/"
+    "contents/nornyx.workspace.yaml?ref=main"
 )
 VENDORED_POLICY = "org-policy.yaml"  # the canonical policy this contract `ref`s
 MANIFEST_NAME = ".policy-conformance.yaml"
@@ -38,7 +39,11 @@ MANIFEST_NAME = ".policy-conformance.yaml"
 
 def _load(src: str) -> str:
     if src.startswith(("http://", "https://")):
-        with urllib.request.urlopen(src, timeout=30) as resp:  # noqa: S310 (trusted gov repo)
+        request = src
+        if src == DEFAULT_CANONICAL:
+            request = urllib.request.Request(src)  # noqa: S310 (public GitHub API)
+            request.add_header("Accept", "application/vnd.github.raw+json")
+        with urllib.request.urlopen(request, timeout=30) as resp:  # noqa: S310 (public GET)
             return resp.read().decode("utf-8")
     return Path(src).read_text(encoding="utf-8")
 
